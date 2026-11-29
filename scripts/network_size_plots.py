@@ -154,6 +154,10 @@ def plot_longest_T(rows, runs, out, horizon=None, stuck=(6, 7)):
         o = w[w["seed"] == seed].sort_values("T")
         ax.plot(o["T"], o["full_rel_l2"], color=C[1], marker=mk, ms=7, lw=1.5 if seed == 99 else 0,
                 label=f"data weight 100, seed {seed}", mec="white")
+    more = rows[rows["name"].str.contains("_more|lbfgs20k") & (rows.get("w_data", 1) == 100)]
+    if len(more):
+        ax.scatter(more["T"], more["full_rel_l2"], s=70, facecolor="none", edgecolor=C[2], lw=2,
+                   label="data weight 100, longer L-BFGS", zorder=4)
     for T in stuck:
         ax.annotate("stuck", (T, 0.5), color=C[1], ha="center", fontsize=8,
                     xytext=(T, 0.5), arrowprops=None)
@@ -164,7 +168,7 @@ def plot_longest_T(rows, runs, out, horizon=None, stuck=(6, 7)):
     ax.set_xlabel("T (length of [0, T])")
     ax.set_ylabel("relative L2 error")
     ax.set_title("One 4×64 network over [0, T]", loc="left")
-    ax.legend(fontsize=8, loc="lower right")
+    ax.legend(fontsize=7.5, loc="upper left")
 
     ax = axes[1]
     p = os.path.join(runs, "T4_wdata100_s7_pred.csv")

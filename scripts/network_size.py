@@ -122,6 +122,10 @@ class Lorenz_One_Network(Lorenz_Interval_Validation):
         weights[-2], weights[-1] = weights[-2] * scale, weights[-1] * scale.ravel()
         self.model.set_weights(weights)
 
+    def build_optimizer(self, epochs):
+        # --epochs 0 skips Adam (for example to keep polishing saved weights with L-BFGS)
+        super().build_optimizer(max(epochs, 1))
+
     def save_weights(self, path):
         w = self.model.get_weights()
         np.savez(path, n=len(w), T=self.T, std=self.state_std.numpy(),
@@ -197,7 +201,7 @@ def main():
 
     row = s.summary()
     losses = pd.DataFrame(list(s.loss_history))
-    after_adam = losses.iloc[a.epochs - 1]
+    after_adam = losses.iloc[a.epochs - 1] if a.epochs else pd.Series(np.nan, index=losses.columns)
     res = np.linalg.norm(s.residual_on_grid(), axis=1)
     row.update(name=name, T=a.T, layers=a.layers, units=a.units,
                n_weights=int(sum(np.prod(w.shape) for w in s.model.get_weights())),

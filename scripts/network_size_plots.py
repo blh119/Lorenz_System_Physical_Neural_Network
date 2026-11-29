@@ -52,7 +52,7 @@ def main(runs, out, horizon=None):
     cols = ["name", "T", "layers", "units", "n_weights", "lr", "early_boost", "init_from",
             "full_rel_l2", "full_max_abs", "data_after_adam", "physics_after_adam", "loss_after_adam",
             "final_data", "final_physics", "final_loss", "resid_rms", "lbfgs_steps", "seconds"]
-    cols[7:7] = ["w_data", "warmup", "causal_eps", "seed"]
+    cols[7:7] = ["w_data", "warmup", "causal_eps", "seed", "epochs"]
     rows = rows[[c for c in cols if c in rows]].sort_values(["T", "name"])
     rows["init_from"] = rows["init_from"].fillna("").map(lambda p: os.path.basename(str(p)))
     rows.to_csv(os.path.join(out, "network_size_summary.csv"), index=False)
@@ -133,6 +133,51 @@ def main(runs, out, horizon=None):
     ax.set_title("T = 3, one 4×64 network: what fixes it", loc="left")
     ax.legend(fontsize=8)
     save(fig, os.path.join(out, "correct_start_T3.png"))
+
+    plot_longest_T(rows, runs, out, horizon)
+
+
+def plot_longest_T(rows, runs, out, horizon=None, stuck=(6, 7)):
+    """Error vs T for one network: data weight 1 (earlier runs) vs data weight 100."""
+    fig, axes = plt.subplots(1, 2, figsize=(11, 3.9), gridspec_kw={"width_ratios": [1, 1.25]})
+    ax = axes[0]
+    if horizon and os.path.exists(os.path.join(horizon, "stage1_full_data.csv")):
+        old = pd.read_csv(os.path.join(horizon, "stage1_full_data.csv"))
+        for k, seed in enumerate([99, 7]):
+            o = old[old["seed"] == seed].sort_values("T")
+            ax.plot(o["T"], o["full_rel_l2"], color=C[0], marker="o", ms=6 if seed == 99 else 4,
+                    lw=1.5 if seed == 99 else 0.8, alpha=1 if seed == 99 else 0.5,
+                    label="data weight 1" if seed == 99 else None)
+    w = rows[(rows.get("w_data", 1) == 100) & (rows["lr"] == 1e-2) & (rows["epochs"] == 10000)
+             & (rows["lbfgs_steps"] <= 5000) & (rows["layers"] == 4) & (rows["units"] == 64)]
+    for seed, mk in [(99, "s"), (7, "D")]:
+        o = w[w["seed"] == seed].sort_values("T")
+        ax.plot(o["T"], o["full_rel_l2"], color=C[1], marker=mk, ms=7, lw=1.5 if seed == 99 else 0,
+                label=f"data weight 100, seed {seed}", mec="white")
+    for T in stuck:
+        ax.annotate("stuck", (T, 0.5), color=C[1], ha="center", fontsize=8,
+                    xytext=(T, 0.5), arrowprops=None)
+        ax.plot([T], [0.5], marker="x", color=C[1], ms=8)
+    ax.axhline(TARGET, color=INK2, ls="--", lw=1)
+    ax.text(5.2, TARGET * 1.4, "1e-4 target", color=INK2, fontsize=8)
+    ax.set_yscale("log")
+    ax.set_xlabel("T (length of [0, T])")
+    ax.set_ylabel("relative L2 error")
+    ax.set_title("One 4×64 network over [0, T]", loc="left")
+    ax.legend(fontsize=8, loc="lower right")
+
+    ax = axes[1]
+    p = os.path.join(runs, "T4_wdata100_s7_pred.csv")
+    if os.path.exists(p):
+        d = pd.read_csv(p)
+        for k, v in enumerate("xyz"):
+            ax.plot(d["t"], d[f"{v}_pos"], color=C[k], lw=2.2, alpha=0.35)
+            ax.plot(d["t"], d[f"{v}_pinn"], color=C[k], lw=1.1, ls="--", label=v)
+        ax.set_xlabel("t")
+        ax.set_title("T = 4, seed 7 (rel. L2 6.9e-5): reference (wide) vs PINN (dashed)", loc="left",
+                     fontsize=9)
+        ax.legend(fontsize=8, ncol=3, loc="upper right")
+    save(fig, os.path.join(out, "longest_T.png"))
 
 
 if __name__ == "__main__":

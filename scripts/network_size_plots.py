@@ -156,6 +156,7 @@ def plot_longest_T(rows, runs, out, horizon=None, stuck=(6, 7)):
                 label=f"data weight 100, seed {seed}", mec="white")
     more = rows[rows["name"].str.contains("_more|lbfgs20k") & (rows.get("w_data", 1) == 100)]
     if len(more):
+        more = more.sort_values("full_rel_l2").groupby(["T", "seed"]).head(1)  # last round per run
         ax.scatter(more["T"], more["full_rel_l2"], s=70, facecolor="none", edgecolor=C[2], lw=2,
                    label="data weight 100, longer L-BFGS", zorder=4)
     for T in stuck:
@@ -163,7 +164,7 @@ def plot_longest_T(rows, runs, out, horizon=None, stuck=(6, 7)):
                     xytext=(T, 0.5), arrowprops=None)
         ax.plot([T], [0.5], marker="x", color=C[1], ms=8)
     ax.axhline(TARGET, color=INK2, ls="--", lw=1)
-    ax.text(5.2, TARGET * 1.4, "1e-4 target", color=INK2, fontsize=8)
+    ax.text(5.6, TARGET * 0.6, "1e-4 target", color=INK2, fontsize=8)
     ax.set_yscale("log")
     ax.set_xlabel("T (length of [0, T])")
     ax.set_ylabel("relative L2 error")
@@ -171,15 +172,17 @@ def plot_longest_T(rows, runs, out, horizon=None, stuck=(6, 7)):
     ax.legend(fontsize=7.5, loc="upper left")
 
     ax = axes[1]
-    p = os.path.join(runs, "T4_wdata100_s7_pred.csv")
+    ok = rows[(rows["full_rel_l2"] < TARGET) & (rows.get("w_data", 1) == 100)].sort_values(["T", "full_rel_l2"])
+    best = ok.groupby("T").head(1).iloc[-1] if len(ok) else None
+    p = os.path.join(runs, f"{best['name']}_pred.csv") if best is not None else ""
     if os.path.exists(p):
         d = pd.read_csv(p)
         for k, v in enumerate("xyz"):
             ax.plot(d["t"], d[f"{v}_pos"], color=C[k], lw=2.2, alpha=0.35)
             ax.plot(d["t"], d[f"{v}_pinn"], color=C[k], lw=1.1, ls="--", label=v)
         ax.set_xlabel("t")
-        ax.set_title("T = 4, seed 7 (rel. L2 6.9e-5): reference (wide) vs PINN (dashed)", loc="left",
-                     fontsize=9)
+        ax.set_title(f"T = {best['T']:g}, seed {int(best['seed'])} (rel. L2 {best['full_rel_l2']:.1e}):"
+                     " reference (wide) vs PINN (dashed)", loc="left", fontsize=9)
         ax.legend(fontsize=8, ncol=3, loc="upper right")
     save(fig, os.path.join(out, "longest_T.png"))
 

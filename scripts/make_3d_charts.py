@@ -1,6 +1,6 @@
 """Make 3D x-y-z charts of the Lorenz RK4 reference trajectory, t in [0, 20].
 
-Outputs: lorenz_3d_static.png, lorenz_xyz_vs_time.png, lorenz_3d_motion.mp4 (needs ffmpeg), lorenz_3d_motion.gif,
+Outputs: lorenz_3d_static.png, lorenz_3d_static_simple.png, lorenz_xyz_vs_time.png, lorenz_3d_motion.mp4 (needs ffmpeg), lorenz_3d_motion.gif,
 lorenz_3d_interactive.html. Requires numpy, pandas, matplotlib, plotly.
 Usage: python make_3d_charts.py --csv <reference.csv> --out <folder>
 """
@@ -43,6 +43,16 @@ cb=fig.colorbar(lc,ax=ax,shrink=0.6,pad=0.08); cb.set_label("time t")
 ax.legend(loc="upper left",fontsize=9)
 ax.set_title("Lorenz attractor, RK4 reference, t ∈ [0, 20]\nσ = 10, ρ = 28, β = 8/3",fontsize=13)
 fig.savefig(OUT+"lorenz_3d_static.png",dpi=200,bbox_inches="tight"); plt.close(fig)
+# ---- simple static: start point and origin only ----
+fig=plt.figure(figsize=(11,8.5)); ax=fig.add_subplot(projection="3d"); setup(ax)
+lc=Line3DCollection(segs(len(t)),cmap=cmap,linewidth=1.0); lc.set_array(t[:-1]); lc.set_clim(0,20); ax.add_collection(lc)
+ax.scatter(x[0],y[0],z[0],s=70,c="white",edgecolors="k",depthshade=False,label="Start (1, 1, 1), t = 0")
+ax.scatter(0,0,0,marker="X",s=90,c="gray",edgecolors="k",depthshade=False,label="Origin")
+ax.view_init(22,-58)
+cb=fig.colorbar(lc,ax=ax,shrink=0.6,pad=0.08); cb.set_label("time t")
+ax.legend(loc="upper left",fontsize=9)
+ax.set_title("Lorenz attractor, RK4 reference, t ∈ [0, 20]\nσ = 10, ρ = 28, β = 8/3",fontsize=13)
+fig.savefig(OUT+"lorenz_3d_static_simple.png",dpi=200,bbox_inches="tight"); plt.close(fig)
 # ---- x(t), y(t), z(t) time series with wing-flip lines ----
 fig,axs=plt.subplots(3,1,figsize=(12,8),sharex=True)
 for a,v,lab,col in zip(axs,[x,y,z],["x(t)","y(t)","z(t)"],["#1f77b4","#2ca02c","#d62728"]):

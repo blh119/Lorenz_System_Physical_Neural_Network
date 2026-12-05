@@ -482,6 +482,12 @@ def plot_early_only_T20(pred_dir, save_dir=None, save_name="early_only_T20.png",
     return fig
 
 
+def sci(v, digits=2):
+    """Scientific notation for plot text, e.g. 2.5e-06 -> 2.5 × 10⁻⁶ (mathtext superscript)."""
+    m, e = f"{v:.{digits - 1}e}".split("e")
+    return rf"{m} $\times\ 10^{{{int(e)}}}$"
+
+
 def plot_one_network(pred_dir, Ts=(1, 1.5, 2, 2.5, 3), save_dir=None, save_name="one_network_states.png",
                      err_name="one_network_errors.png"):
     """One network trained on all of [0, T]: x, y, z against the reference for each T, plus error over time."""
@@ -500,7 +506,7 @@ def plot_one_network(pred_dir, Ts=(1, 1.5, 2, 2.5, 3), save_dir=None, save_name=
             if r == 0:
                 ax.set_title(v, fontsize=11)
             if c == 0:
-                ax.set_ylabel(f"T = {T:g}\nrel. error {rel[T]:.0e}", fontsize=9)
+                ax.set_ylabel(f"T = {T:g}\nrel. error {sci(rel[T])}", fontsize=9)
             if r == len(Ts) - 1:
                 ax.set_xlabel("t")
     axes[0][2].legend(frameon=False, fontsize=8, loc="upper right")
@@ -516,7 +522,7 @@ def plot_one_network(pred_dir, Ts=(1, 1.5, 2, 2.5, 3), save_dir=None, save_name=
     shades = ["#9ec5f0", "#5a9be0", "#2a78d6", "#1a4f99", "#c23b8a"]
     for T, c in zip(Ts, shades):
         d = pd.read_csv(os.path.join(pred_dir, f"pred_T{T:g}_s99.csv")).iloc[::5]
-        ax.plot(d.t, d.err_3d + 1e-12, color=c, lw=1.1, label=f"T = {T:g} (rel. error {rel[T]:.1e})")
+        ax.plot(d.t, d.err_3d + 1e-12, color=c, lw=1.1, label=f"T = {T:g} (rel. error {sci(rel[T])})")
     ax.set_yscale("log")
     ax.set_ylim(1e-7, 1e2)
     ax.set_xlim(0, max(Ts))

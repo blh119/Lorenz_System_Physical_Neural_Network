@@ -12,6 +12,7 @@ x_err, y_err, z_err, err_3d), so nothing has to be retrained to make them.
     hv.plot_unit_importance(T=5)
     if all(os.path.exists(os.path.join(a.pred_dir, f"pred_T{T:g}_s99.csv")) for T in (1, 1.5, 2, 2.5, 3)):
         plot_one_network(a.pred_dir, save_dir=a.save_dir)
+        plot_one_network_rel(a.pred_dir, save_dir=a.save_dir)
     plot_unit_placement("unit_placement.csv", save_dir="results/horizon/plots")
     plot_window_lengths("results/horizon", T=10, save_dir="results/horizon/plots")
 
@@ -535,6 +536,39 @@ def plot_one_network(pred_dir, Ts=(1, 1.5, 2, 2.5, 3), save_dir=None, save_name=
     if save_dir:
         fig2.savefig(os.path.join(save_dir, err_name), dpi=150, bbox_inches="tight")
     return fig, fig2, rel
+
+
+def plot_one_network_rel(pred_dir, Ts=(1, 1.5, 2, 2.5, 3), save_dir=None, save_name="one_network_errors_rel.png"):
+    """Error over time as a relative error: |PINN(t) - REF(t)| / RMS of |REF| over [0, T].
+
+    The RMS of each curve equals its legend number, ||PINN - REF||_2 / ||REF||_2,
+    which is drawn as a short dotted line in the curve's colour.
+    """
+    fig, ax = plt.subplots(figsize=(9, 4))
+    shades = ["#9ec5f0", "#5a9be0", "#2a78d6", "#1a4f99", "#c23b8a"]
+    rel = {}
+    for T, c in zip(Ts, shades):
+        d = pd.read_csv(os.path.join(pred_dir, f"pred_T{T:g}_s99.csv"))
+        ref = np.sqrt((d[["x_pos", "y_pos", "z_pos"]] ** 2).sum(axis=1))
+        rms_ref = float(np.sqrt(np.mean(ref ** 2)))
+        rel[T] = float(np.linalg.norm(d.err_3d) / np.linalg.norm(ref))
+        d = d.iloc[::5]
+        ax.plot(d.t, d.err_3d / rms_ref + 1e-14, color=c, lw=1.1, label=f"T = {T:g} (rel. error {sci(rel[T])})")
+        ax.hlines(rel[T], 0, T, color=c, ls=(0, (1, 1.5)), lw=1.6)
+    ax.set_yscale("log")
+    ax.set_ylim(1e-9, 1e1)
+    ax.set_xlim(0, max(Ts))
+    ax.axhline(1e-4, color="gray", ls="--", lw=1)
+    ax.text(max(Ts), 1.3e-4, r"target $10^{-4}$", color="gray", fontsize=8, ha="right", va="bottom")
+    ax.set_xlabel("t")
+    ax.set_ylabel("relative error\n|PINN(t) − REF(t)| / RMS |REF|")
+    ax.set_title("One network on [0, T]: relative error over time (dotted: each run's overall rel. error)",
+                 fontsize=11)
+    ax.legend(frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=3)
+    fig.tight_layout()
+    if save_dir:
+        fig.savefig(os.path.join(save_dir, save_name), dpi=150, bbox_inches="tight")
+    return fig, rel
 
 
 if __name__ == "__main__":

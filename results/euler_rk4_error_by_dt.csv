@@ -1,0 +1,5 @@
+dt,euler_error,rk4_error,euler_vs_rk4
+0.001,3.0e-02,1.6e-09,3.00e-02
+0.0001,3.0e-03,1.7e-13,2.96e-03
+0.00001,3.0e-04,4e-14 (round-off floor),2.95e-04
+0.000001,3.0e-05,6e-14 (round-off floor),2.95e-05

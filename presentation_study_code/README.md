@@ -52,7 +52,7 @@ reproduce it.
 | Slide | What it shows | File (function or flag) |
 |---|---|---|
 | 2 The Lorenz System | dx/dt = σ(y − x), dy/dt = x(ρ − z) − y, dz/dt = xy − βz; σ = 10, β = 8/3, ρ = 28, start (1, 1, 1) | `core/lorenz.py` (`Lorenz.derivatives`, `wing_flips`) |
-| 3 Forecast sensitivity (hidden) | Small starting errors grow; flips are where they grow fastest | `part3_flip_charts.py` (flip times) |
+| 3 Forecast sensitivity (hidden) | A 1e-4 starting error stays small on one wing, then grows fast through the flips (1e-2 at t = 14, 1 at t = 21) | `part1_forecast_sensitivity.py`, `part3_flip_charts.py` (flip times) |
 | 4 Euler vs RK4 | Euler error ∝ dt (3e-3 at dt = 1e-4), RK4 ∝ dt⁴ (1.7e-13) | `part1_reference_check.py` (Euler and RK4 against SciPy's DOP853 at 1e-14: the slide's table), `core/lorenz.py` (`euler_step`, `rk4_step`), `part1_euler_vs_rk4.py` |
 | 5 What is a PINN? | `L = w_data L_data + w_phys L_phys`; residual by autodiff | `core/pinn.py` (`physics_residual`, `compute_loss`, `predict_state`) |
 | 7 Our setup | 4 × 64 tanh, float64; Adam 10k, lr 0.01 → 0.0001 cosine; Adam vs SGD; L-BFGS; 200 data + 2,000 physics points | `core/pinn.py` (`build_network`, `build_optimizer`, `train`, `train_lbfgs`), `part1_train_pinn.py --optimizer sgd --lr 0.005 --lbfgs 0` |

@@ -53,7 +53,7 @@ reproduce it.
 |---|---|---|
 | 2 The Lorenz System | dx/dt = σ(y − x), dy/dt = x(ρ − z) − y, dz/dt = xy − βz; σ = 10, β = 8/3, ρ = 28, start (1, 1, 1) | `core/lorenz.py` (`Lorenz.derivatives`, `wing_flips`) |
 | 3 Forecast sensitivity (hidden) | Small starting errors grow; flips are where they grow fastest | `part3_flip_charts.py` (flip times) |
-| 4 Euler vs RK4 | Euler error ∝ dt (3e-3 at dt = 1e-4), RK4 ∝ dt⁴ (1.7e-13) | `core/lorenz.py` (`euler_step`, `rk4_step`), `part1_euler_vs_rk4.py` |
+| 4 Euler vs RK4 | Euler error ∝ dt (3e-3 at dt = 1e-4), RK4 ∝ dt⁴ (1.7e-13) | `part1_reference_check.py` (Euler and RK4 against SciPy's DOP853 at 1e-14: the slide's table), `core/lorenz.py` (`euler_step`, `rk4_step`), `part1_euler_vs_rk4.py` |
 | 5 What is a PINN? | `L = w_data L_data + w_phys L_phys`; residual by autodiff | `core/pinn.py` (`physics_residual`, `compute_loss`, `predict_state`) |
 | 7 Our setup | 4 × 64 tanh, float64; Adam 10k, lr 0.01 → 0.0001 cosine; Adam vs SGD; L-BFGS; 200 data + 2,000 physics points | `core/pinn.py` (`build_network`, `build_optimizer`, `train`, `train_lbfgs`), `part1_train_pinn.py --optimizer sgd --lr 0.005 --lbfgs 0` |
 | 8, 9 Can a PINN model Lorenz to T = 1? | rel. L2 1.4e-6, worst point 5.5e-5, 3D worst 6.3e-5 at t = 0.71 | `part1_train_pinn.py`, `core/plots.py` (`plot_errors`, `plot_error_3d`, `plot_reference_3d`, `plot_predicted_3d`) |
@@ -73,6 +73,7 @@ the backup for questions about whether the PINN predicts or memorizes.
 
 ```
 pip install -r requirements.txt
+python part1_reference_check.py             # slide 4 table, about a minute (dt = 1e-6 is slower)
 python part1_euler_vs_rk4.py                 # seconds, no TensorFlow needed
 python part1_train_pinn.py                   # the tuned T = 1 model, about 20 minutes
 python part1_train_pinn.py --lbfgs 2000      # a quicker (about 5 minute) version
